@@ -1,0 +1,203 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#10172b">
+<title>Boys vs Girls — Puppy Battle</title>
+<style>
+:root{--blue:#48a5ff;--pink:#ff70bd;--bg:#10172b;--panel:rgba(15,23,42,.88);--muted:#a9b7d0}
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:var(--bg);color:#fff;font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;touch-action:pan-y}
+#game{position:fixed;inset:0;z-index:0}canvas{display:block;width:100%;height:100%}
+.ui{position:fixed;z-index:2;inset:0;display:flex;flex-direction:column;justify-content:space-between;padding:calc(env(safe-area-inset-top) + 10px) 12px calc(env(safe-area-inset-bottom) + 10px);pointer-events:none}
+header,.bottom,.scoreboard,.panel,.toast{pointer-events:auto}
+header{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.brand{font-weight:900;letter-spacing:.08em;font-size:clamp(12px,3vw,16px);text-shadow:0 2px 8px #000}
+.timer{background:#101827e8;border:1px solid #ffffff30;border-radius:14px;padding:8px 13px;font-size:clamp(18px,5vw,25px);font-weight:900;font-variant-numeric:tabular-nums;box-shadow:0 5px 20px #0006}
+.iconbtn{border:1px solid #ffffff35;background:#101827dd;color:white;border-radius:12px;padding:9px 11px;font-weight:800}
+.scoreboard{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.team{border-radius:17px;padding:10px 12px;background:var(--panel);border:1px solid #ffffff24;backdrop-filter:blur(8px);box-shadow:0 6px 20px #0005;min-width:0}
+.team.boys{border-color:#48a5ff9c}.team.girls{border-color:#ff70bd9c;text-align:right}
+.teamname{font-size:12px;letter-spacing:.12em;font-weight:900;opacity:.9}
+.points{font-size:clamp(25px,7vw,38px);font-weight:1000;line-height:1.05;font-variant-numeric:tabular-nums}
+.sub{font-size:11px;color:var(--muted)}
+.progress{height:6px;border-radius:8px;background:#ffffff20;margin-top:8px;overflow:hidden}
+.progress span{display:block;height:100%;width:0%;border-radius:8px;transition:width .25s}
+.boys .progress span{background:var(--blue)}.girls .progress span{background:var(--pink)}
+.centerhint{align-self:center;background:#101827c9;border:1px solid #ffffff24;border-radius:999px;padding:7px 12px;font-size:11px;color:#dce7fa;backdrop-filter:blur(8px);margin-top:8px}
+.bottom{display:flex;flex-direction:column;gap:8px}
+.status{align-self:center;background:#101827e8;border:1px solid #ffffff26;border-radius:14px;padding:8px 13px;font-size:12px;font-weight:800;text-align:center;max-width:95%;box-shadow:0 5px 20px #0006}
+.controls{background:var(--panel);border:1px solid #ffffff25;border-radius:18px;padding:10px;backdrop-filter:blur(10px);box-shadow:0 8px 24px #0006}
+.row{display:flex;gap:7px;align-items:center}.row+.row{margin-top:8px}
+input{min-width:0;flex:1;background:#0b1222;border:1px solid #ffffff30;border-radius:10px;padding:10px;color:white;font-size:14px;outline:none}
+button{font:inherit;cursor:pointer;touch-action:manipulation}
+.gift{flex:1;border:0;border-radius:11px;padding:10px 5px;color:white;font-weight:900;font-size:12px;box-shadow:inset 0 -3px #0002}
+.gift:active,.iconbtn:active{transform:scale(.97)}
+.rose{background:#db438e}.heart{background:#9b5bdf}.toy{background:#277dc7}.big{background:#d17a24}
+.secondary{background:#ffffff16;border:1px solid #ffffff28;color:white;border-radius:10px;padding:9px 10px;font-weight:800;font-size:12px}
+.smallnote{font-size:10px;color:#9eacc5;line-height:1.35}
+#toast{position:fixed;z-index:5;left:50%;top:24%;transform:translate(-50%,-10px);opacity:0;transition:.25s;background:#101827f2;border:1px solid #ffffff35;border-radius:14px;padding:11px 16px;font-weight:900;text-align:center;pointer-events:none;max-width:90%;box-shadow:0 10px 30px #0008}
+#toast.show{opacity:1;transform:translate(-50%,0)}
+#startOverlay{position:fixed;z-index:10;inset:0;background:#081020d9;display:flex;align-items:center;justify-content:center;padding:20px;backdrop-filter:blur(10px)}
+.startcard{max-width:420px;width:100%;background:#151f36;border:1px solid #ffffff2b;border-radius:22px;padding:22px;box-shadow:0 20px 60px #0009;text-align:center}
+.startcard h1{margin:0 0 6px;font-size:25px;line-height:1.05}.startcard p{color:#bdc9dc;font-size:13px;line-height:1.5}
+.startbtn{width:100%;padding:14px;border:0;border-radius:13px;background:linear-gradient(90deg,#287ed1,#c34d9d);color:white;font-weight:1000;font-size:16px;margin-top:8px}
+.badge{display:inline-block;background:#ffffff14;border:1px solid #ffffff22;border-radius:999px;padding:5px 9px;font-size:10px;color:#d9e5fa}
+@media(min-width:700px){.ui{padding:18px 22px}.controls{max-width:580px;align-self:center;width:100%}.scoreboard{max-width:650px;align-self:center;width:100%}}
+</style>
+</head>
+<body>
+<div id="game"></div>
+<div class="ui">
+  <div>
+    <header><div class="brand">🐾 PUPPY BATTLE <span class="badge">PROTOTYPE</span></div><div class="timer" id="timer">05:00</div><button class="iconbtn" id="soundBtn" aria-label="Toggle sound">🔊</button></header>
+    <div class="scoreboard">
+      <div class="team boys"><div class="teamname">🔵 BOYS</div><div class="points" id="boysScore">0</div><div class="sub" id="boysMembers">0 players</div><div class="progress"><span id="boysBar"></span></div></div>
+      <div class="team girls"><div class="teamname">🩷 GIRLS</div><div class="points" id="girlsScore">0</div><div class="sub" id="girlsMembers">0 players</div><div class="progress"><span id="girlsBar"></span></div></div>
+    </div>
+    <div class="centerhint">🎁 Send a simulated gift to join a team automatically</div>
+  </div>
+  <div class="bottom">
+    <div class="status" id="status">READY TO BATTLE · 5 MINUTE ROUND</div>
+    <div class="controls">
+      <div class="row"><input id="viewer" maxlength="18" value="Viewer123" aria-label="Simulated viewer name" placeholder="Viewer name"><button class="secondary" id="switchViewer">New viewer</button></div>
+      <div class="row">
+        <button class="gift rose" data-points="1" data-label="🌹 Rose">🌹 Rose<br>1 pt</button>
+        <button class="gift heart" data-points="5" data-label="💖 Heart">💖 Heart<br>5 pts</button>
+        <button class="gift toy" data-points="10" data-label="🧸 Toy">🧸 Toy<br>10 pts</button>
+        <button class="gift big" data-points="25" data-label="🚀 Rocket">🚀 Rocket<br>25 pts</button>
+      </div>
+      <div class="row"><button class="secondary" id="gift50" style="flex:1">⚡ Super gift · 50 pts</button><button class="secondary" id="pauseBtn" style="flex:1">Ⅱ Pause</button><button class="secondary" id="resetBtn" style="flex:1">↻ New round</button></div>
+      <div class="smallnote">Demo controls only: these buttons simulate gifts. No connection to TikTok is active. Team assignment is automatic and locked for each viewer for the current round.</div>
+    </div>
+  </div>
+</div>
+<div id="toast"></div>
+<div id="startOverlay"><div class="startcard">
+  <div style="font-size:42px">🐶⚔️🐶</div><h1>BOYS vs GIRLS<br>PUPPY BATTLE</h1>
+  <p>Two rival puppies. One arena. Five minutes.<br>Send simulated gifts to join a team and power up its puppy.</p>
+  <div class="badge">3D ISOMETRIC STADIUM · 5:00 ROUNDS</div>
+  <button class="startbtn" id="startBtn">START BATTLE</button>
+  <p style="font-size:10px;margin-bottom:0">Optimized for portrait iPhone Safari. Internet is required to load Three.js.</p>
+</div></div>
+<script type="importmap">
+{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}
+</script>
+<script type="module">
+import * as THREE from 'three';
+
+const mount=document.getElementById('game');
+const scene=new THREE.Scene(); scene.background=new THREE.Color(0x10172b); scene.fog=new THREE.Fog(0x10172b,18,38);
+const camera=new THREE.PerspectiveCamera(34,innerWidth/innerHeight,.1,100);
+camera.position.set(0,10,15); camera.lookAt(0,0,0);
+const renderer=new THREE.WebGLRenderer({antialias:false,alpha:false,powerPreference:'low-power'});
+renderer.setPixelRatio(Math.min(devicePixelRatio,1.5)); renderer.setSize(innerWidth,innerHeight); renderer.shadowMap.enabled=false;
+renderer.outputColorSpace=THREE.SRGBColorSpace; mount.appendChild(renderer.domElement);
+scene.add(new THREE.HemisphereLight(0xbad8ff,0x24304c,2));
+const key=new THREE.DirectionalLight(0xffffff,2.1); key.position.set(-5,12,8); scene.add(key);
+const mat=(color,rough=.8)=>new THREE.MeshStandardMaterial({color,roughness:rough});
+const blue=mat(0x2687e8),pink=mat(0xe94eaa),gold=mat(0xf2bd78),cream=mat(0xffdfb1),dark=mat(0x35283a),white=mat(0xffffff),black=mat(0x171b27),grass=mat(0x326b58),line=mat(0xe7f0ff),red=mat(0xffd24b);
+function box(parent,w,h,d,m,x,y,z,rx=0,ry=0,rz=0){const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);o.position.set(x,y,z);o.rotation.set(rx,ry,rz);parent.add(o);return o}
+function sphere(parent,r,m,x,y,z,sx=1,sy=1,sz=1){const o=new THREE.Mesh(new THREE.SphereGeometry(r,12,10),m);o.position.set(x,y,z);o.scale.set(sx,sy,sz);parent.add(o);return o}
+function cylinder(parent,rt,rb,h,m,x,y,z,seg=24){const o=new THREE.Mesh(new THREE.CylinderGeometry(rt,rb,h,seg),m);o.position.set(x,y,z);parent.add(o);return o}
+// Stadium floor and arena
+box(scene,200,.5,200,mat(0x18263b),0,-.55,0);
+cylinder(scene,8.2,8.2,.35,grass,0,-.2,0,48);
+const ring=cylinder(scene,8.35,8.35,.24,mat(0x263e5a),0,-.04,0,48);
+const inner=cylinder(scene,7.65,7.65,.08,mat(0x477f67),0,.14,0,48);
+for(let i=0;i<32;i++){const a=i/32*Math.PI*2;const post=box(scene,.16,1.3,.16,mat(i%2?0x398bd6:0xd64b9f),Math.cos(a)*8.55,.65,Math.sin(a)*8.55);post.rotation.y=-a;}
+for(let side=0;side<2;side++){
+ const x=side? -5:5; const c=side?pink:blue;
+ box(scene,4,.55,.18,c,x,1.15,-7.2);
+ box(scene,4,.55,.18,c,x,1.15,7.2);
+}
+// Audience stands
+for(let row=0;row<3;row++){
+ const rad=9.4+row*.85;
+ for(let i=0;i<44;i++){const a=i/44*Math.PI*2;const color=[0x4d83bb,0xb65c91,0xf2b65c,0x72bca1][(i+row)%4];const h=.28+((i*7+row*3)%5)*.09;
+ const seat=box(scene,.35,h,.32,mat(color),Math.cos(a)*rad,.1+h/2,Math.sin(a)*rad);seat.rotation.y=-a;}
+}
+function makePuppy(team){
+ const root=new THREE.Group();scene.add(root);
+ const coat=team==='boys'?gold:cream, accent=team==='boys'?blue:pink;
+ const body=sphere(root,.75,coat,0,.82,0,1.12,.78,.85);
+ const head=new THREE.Group();head.position.set(0,1.55,.48);root.add(head);
+ sphere(head,.64,coat,0,0,0,1.05,.94,.9);
+ // muzzle and nose
+ sphere(head,.29,white,0,-.18,.48,1.1,.72,.72);sphere(head,.105,black,0,-.1,.72,1.1,.8,.8);
+ // ears
+ const ear1=sphere(head,.34,coat,-.48,.43,-.02,.58,1.25,.48);ear1.rotation.z=-.42;
+ const ear2=sphere(head,.34,coat,.48,.43,-.02,.58,1.25,.48);ear2.rotation.z=.42;
+ // inner ears
+ sphere(head,.19,team==='boys'?mat(0xb87954):mat(0xe99aaf),-.49,.4,.19,.55,1,.3);
+ sphere(head,.19,team==='boys'?mat(0xb87954):mat(0xe99aaf),.49,.4,.19,.55,1,.3);
+ sphere(head,.075,white,-.22,.13,.55);sphere(head,.075,white,.22,.13,.55);
+ sphere(head,.038,black,-.21,.13,.62);sphere(head,.038,black,.23,.13,.62);
+ // collar
+ const collar=cylinder(root,.57,.57,.16,accent,0,1.02,0,24);collar.rotation.x=Math.PI/2;
+ // legs
+ const legs=[];
+ for(const x of [-.43,.43])for(const z of [-.43,.43]){const leg=sphere(root,.22,coat,x,.35,z,.72,1.5,.75);legs.push(leg);}
+ // tail
+ const tail=sphere(root,.2,coat,0,1.05,-.78,.65,.65,1.8);tail.rotation.x=-.5;
+ // badge
+ sphere(root,.13,accent,0,1.12,.76);
+ root.userData={head,legs,tail,body,team,baseY:0,attack:0,power:0};
+ return root;
+}
+const dogB=makePuppy('boys'),dogG=makePuppy('girls');dogB.position.set(-3.1,0,0);dogG.position.set(3.1,0,0);dogG.rotation.y=Math.PI;
+function addTeamLabel(txt,color,x){const canvas=document.createElement('canvas');canvas.width=512;canvas.height=128;const ctx=canvas.getContext('2d');ctx.fillStyle='#'+color.toString(16).padStart(6,'0');ctx.font='900 64px system-ui';ctx.textAlign='center';ctx.fillText(txt,256,82);const tex=new THREE.CanvasTexture(canvas);const mesh=new THREE.Mesh(new THREE.PlaneGeometry(3.3,.82),new THREE.MeshBasicMaterial({map:tex,transparent:true,side:THREE.DoubleSide}));mesh.position.set(x,3.7,-.2);mesh.rotation.x=-.25;scene.add(mesh)}
+addTeamLabel('BOYS',0x48a5ff,-3.1);addTeamLabel('GIRLS',0xff70bd,3.1);
+// Stadium floodlights
+for(const x of [-10,10])for(const z of [-9,9]){cylinder(scene,.12,.16,4,mat(0x64748b),x,2,z);const lamp=sphere(scene,.32,mat(0xfff0c2),x,4.1,z);const light=new THREE.PointLight(0xb9d8ff,1.2,12);light.position.set(x,4,z);scene.add(light)}
+// Decorative center marker
+cylinder(scene,.5,.5,.12,mat(0xd8e5f4),0,.25,0,32);
+const ringGlow=new THREE.Mesh(new THREE.TorusGeometry(1.05,.045,6,40),new THREE.MeshBasicMaterial({color:0xf7d46c}));ringGlow.rotation.x=Math.PI/2;ringGlow.position.y=.36;scene.add(ringGlow);
+// food bowls
+for(const [x,c] of [[-5,blue],[5,pink]]){const b=cylinder(scene,.48,.58,.22,mat(0x65758c),x,.35,2.6);const food=sphere(scene,.2,mat(0xb77b40),x,.49,2.6,1,.35,1);}
+// responsive camera
+function resize(){camera.aspect=innerWidth/innerHeight;camera.position.set(0,innerWidth>innerHeight?9:10.5,innerWidth>innerHeight?13:16);camera.lookAt(0,1.0,0);camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.5))}
+addEventListener('resize',resize);resize();
+
+let scores={boys:0,girls:0},members={boys:new Set(),girls:new Set()},assignments=new Map(),remaining=300,active=false,paused=false,round=1,sound=true;
+const $=id=>document.getElementById(id);
+function updateUI(){
+ $('boysScore').textContent=scores.boys.toLocaleString();$('girlsScore').textContent=scores.girls.toLocaleString();
+ $('boysMembers').textContent=members.boys.size+' players';$('girlsMembers').textContent=members.girls.size+' players';
+ const total=Math.max(1,scores.boys+scores.girls);$('boysBar').style.width=(scores.boys/total*100)+'%';$('girlsBar').style.width=(scores.girls/total*100)+'%';
+ $('timer').textContent=String(Math.floor(remaining/60)).padStart(2,'0')+':'+String(remaining%60).padStart(2,'0');
+ $('status').textContent=active?(paused?'PAUSED · ROUND '+round:'ROUND '+String(round).padStart(2,'0')+' · '+(scores.boys===scores.girls?'TIED':scores.boys>scores.girls?'BOYS LEADING':'GIRLS LEADING')):'ROUND COMPLETE';
+}
+let toastTimer;
+function toast(msg){const t=$('toast');t.textContent=msg;t.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.classList.remove('show'),1900)}
+function assignTeam(name){if(assignments.has(name))return assignments.get(name);let team;if(scores.boys<scores.girls)team='boys';else if(scores.girls<scores.boys)team='girls';else team=members.boys.size<=members.girls.size?'boys':'girls';assignments.set(name,team);members[team].add(name);return team}
+function gift(name,points,label){
+ if(!active||paused){toast('Start or resume the battle first');return}
+ name=(name||'Viewer').trim().slice(0,18)||'Viewer';
+ const team=assignTeam(name);scores[team]+=points;
+ const dog=team==='boys'?dogB:dogG;dog.userData.attack=1;dog.userData.power=Math.min(3,dog.userData.power+points/25);
+ toast((team==='boys'?'🔵 ':'🩷 ')+name+' joined '+team.toUpperCase()+' · '+label+' +'+points);
+ updateUI();
+ if(points>=25)burst(team==='boys'?0x48a5ff:0xff70bd,dog.position.x,2.2,dog.position.z);
+}
+document.querySelectorAll('.gift').forEach(b=>b.addEventListener('click',()=>gift($('viewer').value,Number(b.dataset.points),b.dataset.label)));
+$('gift50').onclick=()=>gift($('viewer').value,50,'⚡ Super gift');
+let viewerCounter=1;$('switchViewer').onclick=()=>{$('viewer').value='Viewer'+(++viewerCounter);$('viewer').focus()};
+function resetRound(){scores={boys:0,girls:0};members={boys:new Set(),girls:new Set()};assignments=new Map();remaining=300;active=true;paused=false;dogB.userData.power=0;dogG.userData.power=0;updateUI();toast('ROUND '+round+' · FIGHT!')}
+function finishRound(){active=false;paused=false;const winner=scores.boys===scores.girls?'DRAW':scores.boys>scores.girls?'BOYS WIN!':'GIRLS WIN!';toast('🏆 '+winner);$('status').textContent='🏆 '+winner+' · TAP NEW ROUND';updateUI();burst(scores.boys>=scores.girls?0x48a5ff:0xff70bd,0,3,0)}
+$('startBtn').onclick=()=>{$('startOverlay').style.display='none';round=1;resetRound()};
+$('resetBtn').onclick=()=>{round++;resetRound()};
+$('pauseBtn').onclick=()=>{if(!active)return;paused=!paused;$('pauseBtn').textContent=paused?'▶ Resume':'Ⅱ Pause';updateUI()};
+$('soundBtn').onclick=()=>{sound=!sound;$('soundBtn').textContent=sound?'🔊':'🔇';toast(sound?'Sound effects enabled':'Sound effects muted')};
+
+const particles=[];
+function burst(color,x,y,z){for(let i=0;i<18;i++){const p=new THREE.Mesh(new THREE.SphereGeometry(.07,6,5),new THREE.MeshBasicMaterial({color}));p.position.set(x,y,z);scene.add(p);particles.push({mesh:p,v:new THREE.Vector3((Math.random()-.5)*.16,Math.random()*.16,(Math.random()-.5)*.16),life:1})}}
+let last=performance.now(),tick=0;
+function animate(now){requestAnimationFrame(animate);const dt=Math.min(.04,(now-last)/1000);last=now;tick+=dt;
+ if(active&&!paused){tick+=dt;if(tick>=1){const secs=Math.floor(tick);remaining=Math.max(0,remaining-secs);tick-=secs;updateUI();if(remaining===0)finishRound()}}
+ [dogB,dogG].forEach((dog,i)=>{const u=dog.userData;dog.position.y=Math.sin(now*.0035+i*1.7)*.07;u.head.rotation.z=Math.sin(now*.002+i)*.04;u.tail.rotation.x=-.5+Math.sin(now*.012+i)*.45;u.legs.forEach((l,j)=>{l.position.y=.35+Math.sin(now*.008+j+i)*.035});if(u.attack>0){dog.rotation.y+=(i===0?1:-1)*dt*5;u.attack=Math.max(0,u.attack-dt*1.5)}else{dog.rotation.y=(i===0?0:Math.PI)+Math.sin(now*.0008+i)*.04}if(active&&!paused&&Math.sin(now*.0003+i*2)>.998){dog.position.x+=(Math.random()-.5)*.3}});
+ particles.forEach((p,i)=>{p.mesh.position.addScaledVector(p.v,dt*60);p.life-=dt;p.mesh.scale.setScalar(Math.max(.01,p.life));if(p.life<=0){scene.remove(p.mesh);particles.splice(i,1)}});
+ ringGlow.rotation.z+=dt*.25;renderer.render(scene,camera)}
+requestAnimationFrame(animate);updateUI();
+</script>
+</body></html>
